@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Minimal Level Game</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #111;
+      color: #eee;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .app {
+      width: 320px;
+      background: #1c1c1c;
+      padding: 16px;
+      border-radius: 12px;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      margin: 6px 0;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .primary { background: #4caf50; color: #000; }
+    .locked { background: #333; color: #777; cursor: not-allowed; }
+    .secondary { background: #2196f3; color: #000; }
+    .achievement {
+      font-size: 14px;
+      color: #aaa;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h2 id="title">Level 1</h2>
+    <p id="description">Click the button 5 times to win.</p>
+    <button id="actionBtn" class="primary">Click Me</button>
+
+    <div id="levelButtons"></div>
+
+    <div class="achievement" id="achievement"></div>
+    <button class="secondary" onclick="share()">Share Progress</button>
+  </div>
+
+  <script>
+    const state = {
+      level: Number(localStorage.getItem("level")) || 1,
+      clicks: 0,
+      paidUnlocked: localStorage.getItem("paid") === "true"
+    };
+
+    const FREE_LEVELS = 3;
+    const MAX_LEVELS = 6;
+
+    function save() {
+      localStorage.setItem("level", state.level);
+      localStorage.setItem("paid", state.paidUnlocked);
+    }
+
+    function render() {
+      document.getElementById("title").innerText = `Level ${state.level}`;
+      document.getElementById("description").innerText =
+        `Click the button ${state.level * 5} times to win.`;
+
+      document.getElementById("achievement").innerText =
+        state.level > 3 ? "🏆 Achievement: Dedicated Player" : "";
+
+      const buttons = document.getElementById("levelButtons");
+      buttons.innerHTML = "";
+
+      for (let i = 1; i <= MAX_LEVELS; i++) {
+        const btn = document.createElement("button");
+        btn.innerText = `Go to Level ${i}`;
+
+        if (i > FREE_LEVELS && !state.paidUnlocked) {
+          btn.className = "locked";
+          btn.innerText += " 🔒";
+        } else {
+          btn.className = "secondary";
+          btn.onclick = () => {
+            state.level = i;
+            state.clicks = 0;
+            save();
+            render();
+          };
+        }
+        buttons.appendChild(btn);
+      }
+
+      if (state.level === FREE_LEVELS && !state.paidUnlocked) {
+        const payBtn = document.createElement("button");
+        payBtn.className = "primary";
+        payBtn.innerText = "Unlock All Levels ($2.99)";
+        payBtn.onclick = unlockPaid;
+        buttons.appendChild(payBtn);
+      }
+    }
+
+    function unlockPaid() {
+      // Mock payment
+      alert("Payment successful (mock)");
+      state.paidUnlocked = true;
+      save();
+      render();
+    }
+
+    document.getElementById("actionBtn").onclick = () => {
+      state.clicks++;
+      if (state.clicks >= state.level * 5) {
+        state.level = Math.min(state.level + 1, MAX_LEVELS);
+        state.clicks = 0;
+        save();
+        render();
+      }
+    };
+
+    function share() {
+      const text = `I reached level ${state.level} in this game!`;
+      if (navigator.share) {
+        navigator.share({ text });
+      } else {
+        navigator.clipboard.writeText(text);
+        alert("Copied to clipboard!");
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
